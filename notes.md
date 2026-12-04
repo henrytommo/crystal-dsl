@@ -76,9 +76,10 @@ start
 # one-to-many
 currently, a crystal input doesn't have jsut one unique output. if atoms are in a different starting position, they may end up with a valid, but different, encoded output. this means that when we get to the embeddings part, the same crystal can be embedded several ways, so the same crystal might be predicted a different property depending on its input type, which we don't want. now, instead, encode lists out all strings and just picks the first one alphabetically, so the same each time.
 
+# extend validate
+added extra checks in validate so that bad inputs aren't decoded (want to avoid llm making up implausible but accepted structures), and removed the duplicated lattice params bug. also remove the issue where two atoms sit on top of each other.
+
 
 
 todo
-- make the same crystal give same encoded output regardless of origin site
-- extend validate in decode so that atoms on the same position, atoms too close together, physically impossible structures and non-valid elements raise an error
-- possible bug in the grammar: could set more than one param, e.g. if a=5.0, a=6.0, when parsing it would be overwritten. can check this in the validate step in decode
+

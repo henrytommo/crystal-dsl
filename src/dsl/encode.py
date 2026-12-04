@@ -21,7 +21,7 @@ from pymatgen.core import Lattice
 from pymatgen.core.operations import SymmOp
 from pyxtal import pyxtal
 
-from dsl.decode import LATTICE_PARAMS, SETTING
+from dsl.decode import LATTICE_PARAMS, SETTING, full_lattice
 
 _PARAM_INDEX = {"a": 0, "b": 1, "c": 2, "alpha": 3, "beta": 4, "gamma": 5}
 _FIT_TOL = 1e-4  # fractional-coordinate tolerance when matching a Wyckoff form
@@ -108,16 +108,9 @@ def _lattice_str(lattice, lattice_type, decimals):
     """'a=... b=...' with only the free params, or None if the lattice no
     longer fits the crystal system's form (e.g. a monoclinic alternative made
     alpha != 90)."""
-    names = LATTICE_PARAMS[lattice_type]
-    para = list(lattice.parameters)
-    free = {n: para[_PARAM_INDEX[n]] for n in names}
-    a = free["a"]
-    gamma = 120.0 if lattice_type in ("trigonal", "hexagonal") else 90.0
-    implied = [
-        a, free.get("b", a), free.get("c", a),
-        free.get("alpha", 90.0), free.get("beta", 90.0), free.get("gamma", gamma),
-    ]
-    if not np.allclose(para, implied, atol=1e-3):
+    para = lattice.parameters
+    free = {n: para[_PARAM_INDEX[n]] for n in LATTICE_PARAMS[lattice_type]}
+    if not np.allclose(full_lattice(free, lattice_type).parameters, para, atol=1e-3):
         return None
     return " ".join(f"{n}={v:.{decimals}f}" for n, v in free.items())
 

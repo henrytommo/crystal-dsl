@@ -25,7 +25,7 @@ def test_parse():
     crystal = parse("SG 225 | a=5.64 | Na 4a ; Cl 4b")
     assert crystal == {
         "sg": 225,
-        "lattice": {"a": 5.64},
+        "lattice": [("a", 5.64)],
         "sites": [("Na", "4a", []), ("Cl", "4b", [])],
     }
 
@@ -38,6 +38,10 @@ def test_parse():
         "SG 225 | a=5.64 c=6.0 | Na 4a",      # cubic takes only a
         "SG 225 | a=5.64 | Na 4z",            # no such Wyckoff position
         "SG 225 | a=5.64 | Na 4a 0.1",        # 4a has no free coords
+        "SG 225 | a=5.0 a=6.0 | Na 4a",       # repeated lattice param
+        "SG 225 | a=5.64 | Xx 4a",            # not an element
+        "SG 225 | a=5.64 | Na 4a ; Cl 4a",    # two sites on the same positions
+        "SG 225 | a=5.64 | Na 32f 0.0",       # x=0 puts all of 32f on 4a
     ],
 )
 def test_invalid_rejected(text):
