@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+python_files = ["*_test.py"]
+filterwarnings = [
+    # spglib deprecation triggered inside pymatgen/pyxtal
+    "ignore:Set OLD_ERROR_HANDLING to false:DeprecationWarning",
+]
