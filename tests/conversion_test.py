@@ -1,5 +1,6 @@
 """Structure -> DSL -> Structure must give back the same crystal."""
 
+import numpy as np
 import pytest
 from pymatgen.analysis.structure_matcher import StructureMatcher
 from pymatgen.core import Lattice, Structure
@@ -52,6 +53,66 @@ def test_nacl_decode():
 
 def test_nacl_roundtrip():
     assert MATCHER.fit(nacl(), decode(encode(nacl())))
+
+
+def test_nacl_encoding():
+    assert encode(nacl()) == "SG 225 | a=5.6400 | Cl 4a ; Na 4b"
+
+
+# --- canonical encoding: same crystal, same string -----------------------
+
+def shifted(structure, vector):
+    out = structure.copy()
+    out.translate_sites(range(len(out)), vector)
+    return out
+
+
+def test_origin_choice_ignored():
+    # shifting by (1/2, 1/2, 1/2) swaps Na and Cl between 4a and 4b
+    assert encode(shifted(nacl(), [0.5, 0.5, 0.5])) == encode(nacl())
+
+
+def test_polar_origin_ignored():
+    # P6_3mc: the origin can slide freely along c
+    zno = Structure.from_spacegroup(
+        "P6_3mc", Lattice.hexagonal(3.25, 5.2), ["Zn", "O"],
+        [[1 / 3, 2 / 3, 0], [1 / 3, 2 / 3, 0.38]],
+    )
+    assert encode(shifted(zno, [0, 0, 0.137])) == encode(zno)
+
+
+def test_axis_order_ignored():
+    # P222: any labelling of the axes is valid, so (a, b, c) -> (c, a, b)
+    # must not change the string
+    coords = [[0.11, 0.23, 0.37], [0.5, 0.5, 0.5]]
+    s = Structure.from_spacegroup("P222", Lattice.orthorhombic(3, 4, 5), ["Si", "O"], coords)
+    permuted = Structure(
+        Lattice.orthorhombic(5, 3, 4), s.species, [[z, x, y] for x, y, z in s.frac_coords]
+    )
+    assert encode(permuted) == encode(s)
+
+
+def test_site_order_ignored():
+    s = nacl()
+    assert encode(Structure(s.lattice, s.species[::-1], s.frac_coords[::-1])) == encode(s)
+
+
+def test_jarvis_translation_invariant(limit=500, min_pass=0.98, seed=0):
+    # a random rigid shift doesn't change the crystal, so it shouldn't change
+    # the string. A few can still differ in the last digit, when a coordinate
+    # sits on a rounding boundary.
+    rng = np.random.default_rng(seed)
+    rows = load_jarvis(limit=limit)
+    changed = []
+    for row in rows:
+        before = encode(row["structure"])
+        after = encode(shifted(row["structure"], rng.random(3)))
+        if before != after:
+            changed.append((row["jid"], before, after))
+
+    pass_rate = 1 - len(changed) / len(rows)
+    report = "\n".join(map(str, changed[:10]))
+    assert pass_rate >= min_pass, f"pass rate {pass_rate:.1%}; first changes:\n{report}"
 
 
 def test_jarvis_roundtrip(limit=500, min_pass=0.95):
