@@ -26,7 +26,7 @@ using jarvis (dft_3d). bear in mind estimated properties and 0 K, start with thi
     - move sites to standard form and wraps coords into 0, 1
 - then outputs the encoding. this is the conventional cell (so output may be larger than input cell).
     - important to note: the encoding isn't unique, as depending on the origin, the same crystal can several strings. using pyxtal defaults so that encode and decode match, but we don't want this for the embeddings (i.e. same crystal could have more than one embedding)
-- decimal = 4, or 0.0001. can probs use less resolution to make things simpler as this is very small compared to the coords within a cell
+- decimal = 4, or 0.0001. can probs use less resolution to make things simpler as this is very small compared to the coords within a cell ** changed this to decimal = 3
 
 
 # decode
@@ -73,9 +73,13 @@ start
 - _full_lattice then fills in the params that the dsl skips.
 - in decode(), there is also a final %1 so that all coords are within 0,1 in case symmetry operations put them outside
 
+# one-to-many
+currently, a crystal input doesn't have jsut one unique output. if atoms are in a different starting position, they may end up with a valid, but different, encoded output. this means that when we get to the embeddings part, the same crystal can be embedded several ways, so the same crystal might be predicted a different property depending on its input type, which we don't want. now, instead, encode lists out all strings and just picks the first one alphabetically, so the same each time.
+
+# extend validate
+added extra checks in validate so that bad inputs aren't decoded (want to avoid llm making up implausible but accepted structures), and removed the duplicated lattice params bug. also remove the issue where two atoms sit on top of each other.
+
 
 
 todo
-- make the same crystal give same encoded output regardless of origin site
-- extend validate in decode so that atoms on the same position, atoms too close together, physically impossible structures and non-valid elements raise an error
-- possible bug in the grammar: could set more than one param, e.g. if a=5.0, a=6.0, when parsing it would be overwritten. can check this in the validate step in decode
+

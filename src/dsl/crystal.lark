@@ -1,7 +1,7 @@
 // Crystal DSL: one crystal per line, symmetry-locked (Wyckoff) form.
 //
-//   SG 225 | a=5.6400 | Na 4a ; Cl 4b
-//   SG 62  | a=5.4700 b=7.6500 c=5.3800 | Ca 4c 0.0300 0.9800 ; O 8d 0.3000 0.0500 0.7000
+//   SG 225 | a=5.640 | Cl 4a ; Na 4b
+//   SG 62  | a=5.470 b=7.650 c=5.380 | Ca 4c 0.030 0.980 ; O 8d 0.300 0.050 0.700
 //
 // - SG: international space group number (pyxtal default setting)
 // - lattice: only the free parameters for that crystal system
