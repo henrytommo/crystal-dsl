@@ -56,7 +56,7 @@ def test_nacl_roundtrip():
 
 
 def test_nacl_encoding():
-    assert encode(nacl()) == "SG 225 | a=5.6400 | Cl 4a ; Na 4b"
+    assert encode(nacl()) == "SG 225 | a=5.640 | Cl 4a ; Na 4b"
 
 
 # --- canonical encoding: same crystal, same string -----------------------

@@ -11,9 +11,9 @@ to the same structure:
    orbit fits the (x, y, z) form, so there are 8 valid coordinate triples.
 4. the order of the sites.
 
-encode() builds every alternative (pinning an atom to 0 along any sliding
-axis), rounds it, and returns the smallest one, so that different
-descriptions of the same crystal give the same string.
+encode() writes out every alternative (pinning an atom to 0 along any sliding
+axis) and returns the alphabetically first string, so different descriptions
+of the same crystal give the same string.
 """
 
 import numpy as np
@@ -27,13 +27,11 @@ _PARAM_INDEX = {"a": 0, "b": 1, "c": 2, "alpha": 3, "beta": 4, "gamma": 5}
 _FIT_TOL = 1e-4  # fractional-coordinate tolerance when matching a Wyckoff form
 
 
-def encode(structure, tol=1e-3, decimals=4):
+def encode(structure, tol=1e-3, decimals=3):
     """Symmetrize structure and write it as a canonical DSL string."""
     xtal = pyxtal()
     xtal.from_seed(structure, tol=tol, style=SETTING)
     group = xtal.group
-    names = LATTICE_PARAMS[group.lattice_type]
-    scale = 10**decimals
 
     sites = [
         (s.specie, s.wp, np.array(s.wp.apply_ops(s.position)) % 1.0)
@@ -41,18 +39,17 @@ def encode(structure, tol=1e-3, decimals=4):
     ]
     floating = _floating_axes(group)
 
-    best = None
+    candidates = []
     for lattice, moved in _alternatives(xtal, sites):
-        lat_key = _lattice_key(lattice, names, group.lattice_type, scale)
-        if lat_key is None:
+        lattice_str = _lattice_str(lattice, group.lattice_type, decimals)
+        if lattice_str is None:
             continue
         for shift in _origin_shifts(moved, floating):
-            key = (lat_key, _sites_key(moved, shift, scale))
-            if best is None or key < best:
-                best = key
-    if best is None:
+            sites_str = " ; ".join(sorted(_site_strs(moved, shift, decimals)))
+            candidates.append(f"SG {group.number} | {lattice_str} | {sites_str}")
+    if not candidates:
         raise RuntimeError(f"no valid description found for SG {group.number}")
-    return _format(group.number, names, best, decimals)
+    return min(candidates)
 
 
 def _alternatives(xtal, sites):
@@ -107,9 +104,11 @@ def _origin_shifts(sites, floating):
             yield shift
 
 
-def _lattice_key(lattice, names, lattice_type, scale):
-    """Rounded free lattice params, or None if the lattice no longer fits the
-    crystal system's form (e.g. a monoclinic alternative made alpha != 90)."""
+def _lattice_str(lattice, lattice_type, decimals):
+    """'a=... b=...' with only the free params, or None if the lattice no
+    longer fits the crystal system's form (e.g. a monoclinic alternative made
+    alpha != 90)."""
+    names = LATTICE_PARAMS[lattice_type]
     para = list(lattice.parameters)
     free = {n: para[_PARAM_INDEX[n]] for n in names}
     a = free["a"]
@@ -120,13 +119,12 @@ def _lattice_key(lattice, names, lattice_type, scale):
     ]
     if not np.allclose(para, implied, atol=1e-3):
         return None
-    return tuple(round(v * scale) for v in free.values())
+    return " ".join(f"{n}={v:.{decimals}f}" for n, v in free.items())
 
 
-def _sites_key(sites, shift, scale):
-    """Sorted (element, letter, label, free coords) for each site, choosing
-    for each orbit the atom with the smallest rounded free coords."""
-    keys = []
+def _site_strs(sites, shift, decimals):
+    """One 'El label x y z' string per site. Each orbit is written using the
+    atom whose free coords give the alphabetically first string."""
     for element, wp, orbit in sites:
         points = (orbit + shift) % 1.0
         gen = wp.ops[0]  # the Wyckoff form, e.g. x,1/4,z
@@ -135,20 +133,9 @@ def _sites_key(sites, shift, scale):
         if not fits.any():
             raise RuntimeError(f"no atom of {element} {wp.get_label()} fits its Wyckoff form")
         frozen = wp.get_frozen_axis()
-        free = min(
-            tuple(round(x * scale) % scale for x in np.delete(p, frozen))
+        # round before wrapping, so 0.9996 becomes 0.000, not 1.000
+        coords = min(
+            "".join(f" {round(x, decimals) % 1.0:.{decimals}f}" for x in np.delete(p, frozen))
             for p in points[fits]
         )
-        keys.append((element, wp.letter, wp.get_label(), free))
-    return tuple(sorted(keys))
-
-
-def _format(sg, names, key, decimals):
-    lat_key, sites_key = key
-    scale = 10**decimals
-    lattice = " ".join(f"{n}={v / scale:.{decimals}f}" for n, v in zip(names, lat_key))
-    sites = [
-        f"{element} {label}" + "".join(f" {v / scale:.{decimals}f}" for v in free)
-        for element, _, label, free in sites_key
-    ]
-    return f"SG {sg} | {lattice} | " + " ; ".join(sites)
+        yield f"{element} {wp.get_label()}{coords}"
