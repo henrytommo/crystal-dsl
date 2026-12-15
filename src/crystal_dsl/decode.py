@@ -23,8 +23,7 @@ LATTICE_PARAMS = {
     "cubic": ("a",),
 }
 
-# Atoms closer than this (in Angstrom, including periodic images) are
-# overlapping: no real bond is this short (H-H is 0.74).
+# Atoms closer than this (in Angstrom, including periodic images) are overlapping
 MIN_DISTANCE = 0.5
 
 _PARSER = Lark(Path(__file__).with_name("crystal.lark").read_text(), parser="lalr")

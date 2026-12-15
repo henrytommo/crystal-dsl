@@ -5,9 +5,7 @@ import pytest
 from pymatgen.analysis.structure_matcher import StructureMatcher
 from pymatgen.core import Lattice, Structure
 
-from dsl.data import load_jarvis
-from dsl.decode import DSLError, decode, parse
-from dsl.encode import encode
+from crystal_dsl import DSLError, decode, encode, parse
 
 # scale=False so wrong lattice lengths count as a mismatch.
 MATCHER = StructureMatcher(scale=False)
@@ -63,6 +61,21 @@ def test_nacl_encoding():
     assert encode(nacl()) == "SG 225 | a=5.640 | Cl 4a ; Na 4b"
 
 
+# --- file input ----------------------------------------------------------
+
+def test_cif_input(tmp_path):
+    path = tmp_path / "NaCl.cif"
+    nacl().to(filename=str(path))
+    assert encode(path) == encode(str(path)) == encode(nacl())
+
+
+def test_disordered_rejected():
+    s = nacl()
+    s.replace(0, {"Na": 0.5, "K": 0.5})  # one site half Na, half K
+    with pytest.raises(ValueError, match="disordered"):
+        encode(s)
+
+
 # --- canonical encoding: same crystal, same string -----------------------
 
 def shifted(structure, vector):
@@ -101,12 +114,12 @@ def test_site_order_ignored():
     assert encode(Structure(s.lattice, s.species[::-1], s.frac_coords[::-1])) == encode(s)
 
 
-def test_jarvis_translation_invariant(limit=500, min_pass=0.98, seed=0):
+def test_jarvis_translation_invariant(jarvis_rows, min_pass=0.98, seed=0):
     # a random rigid shift doesn't change the crystal, so it shouldn't change
     # the string. A few can still differ in the last digit, when a coordinate
     # sits on a rounding boundary.
     rng = np.random.default_rng(seed)
-    rows = load_jarvis(limit=limit)
+    rows = jarvis_rows
     changed = []
     for row in rows:
         before = encode(row["structure"])
@@ -119,8 +132,8 @@ def test_jarvis_translation_invariant(limit=500, min_pass=0.98, seed=0):
     assert pass_rate >= min_pass, f"pass rate {pass_rate:.1%}; first changes:\n{report}"
 
 
-def test_jarvis_roundtrip(limit=500, min_pass=0.95):
-    rows = load_jarvis(limit=limit)
+def test_jarvis_roundtrip(jarvis_rows, min_pass=0.95):
+    rows = jarvis_rows
     failures = []
     for row in rows:
         try:

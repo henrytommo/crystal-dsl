@@ -1,5 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crystal-dsl"
+version = "0.1.0"
+description = "A compact dsl for crystal structures"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "lark>=1.1",
+    "numpy>=1.26",
+    "pymatgen>=2024.1.1",
+    # encode() relies on pyxtal's table of equivalent settings, so stay
+    # within the tested version
+    "pyxtal>=1.1.5,<1.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "jarvis-tools"]
+
 [tool.pytest.ini_options]
-pythonpath = ["src"]
 testpaths = ["tests"]
 python_files = ["*_test.py"]
 filterwarnings = [
