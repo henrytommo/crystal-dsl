@@ -16,19 +16,31 @@ axis) and returns the alphabetically first string, so different descriptions
 of the same crystal give the same string.
 """
 
+from pathlib import Path
+
 import numpy as np
-from pymatgen.core import Lattice
+from pymatgen.core import Lattice, Structure
 from pymatgen.core.operations import SymmOp
 from pyxtal import pyxtal
 
-from dsl.decode import LATTICE_PARAMS, SETTING, full_lattice
+from crystal_dsl.decode import LATTICE_PARAMS, SETTING, full_lattice
 
 _PARAM_INDEX = {"a": 0, "b": 1, "c": 2, "alpha": 3, "beta": 4, "gamma": 5}
 _FIT_TOL = 1e-4  # fractional-coordinate tolerance when matching a Wyckoff form
 
 
 def encode(structure, tol=1e-3, decimals=3):
-    """Symmetrize structure and write it as a canonical DSL string."""
+    """Symmetrize a crystal and write it as a canonical DSL string.
+
+    `structure` is a pymatgen Structure, or a path to any file pymatgen reads
+    (CIF, POSCAR, ...).
+    """
+    if isinstance(structure, (str, Path)):
+        structure = Structure.from_file(structure)
+    if not structure.is_ordered:
+        # e.g. a site that is 50% Fe / 50% Co: the DSL has one element per site
+        raise ValueError("disordered structures (partial occupancies) are not supported")
+
     xtal = pyxtal()
     xtal.from_seed(structure, tol=tol, style=SETTING)
     group = xtal.group
